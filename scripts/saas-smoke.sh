@@ -20,7 +20,7 @@ trap cleanup EXIT
 db_password="$(openssl rand -hex 18)"
 db_name="saas_smoke_$(openssl rand -hex 6)"
 db_id="$(docker run --detach --rm --label dev.dallay.saas-smoke=true \
-  --env POSTGRES_DB="$db_name" --env POSTGRES_PASSWORD="$db_password" postgres:19-alpine)"
+  --env POSTGRES_DB="$db_name" --env POSTGRES_PASSWORD="$db_password" public.ecr.aws/docker/library/postgres:19-alpine)"
 for _ in {1..30}; do
   if docker exec --env PGPASSWORD="$db_password" "$db_id" \
       psql --no-password -h 127.0.0.1 -U postgres -d "$db_name" -Atqc 'SELECT 1' >/dev/null 2>&1; then

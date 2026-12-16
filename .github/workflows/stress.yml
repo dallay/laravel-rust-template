@@ -10,6 +10,7 @@ on:
             - 'package.json'
             - 'pnpm-lock.yaml'
             - 'scripts/saas-db-bridge.mjs'
+            - '.github/workflows/ci.yml'
             - 'scripts/stress/**'
             - 'e2e/fixtures/saas.mjs'
             - '.github/workflows/stress.yml'
