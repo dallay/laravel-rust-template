@@ -379,6 +379,38 @@ mod tests {
         );
     }
     #[test]
+    fn invite_acceptance_rejects_malformed_or_existing_members_without_consuming_the_invite() {
+        let (mut workspace, _) = Workspace::create(7, "Team", 1).unwrap();
+        let (mut invitation, _) = workspace.invite(1, 10, 5, 0).unwrap();
+        for (actor, now) in [(0, 1), (2, -1)] {
+            assert_eq!(
+                workspace.accept_invitation(&mut invitation, actor, now),
+                Err(WorkspaceError::InvitationUnavailable)
+            );
+        }
+        let mut malformed = invitation.clone();
+        malformed.id = 0;
+        assert_eq!(
+            workspace.accept_invitation(&mut malformed, 2, 1),
+            Err(WorkspaceError::InvitationUnavailable)
+        );
+        assert_eq!(
+            workspace.accept_invitation(&mut invitation, 1, 1),
+            Err(WorkspaceError::AlreadyMember)
+        );
+        assert_eq!(invitation.state, InvitationState::Pending);
+        workspace.accept_invitation(&mut invitation, 2, 0).unwrap();
+        assert_eq!(workspace.role(2), Some(Role::Member));
+    }
+
+    #[test]
+    fn archived_workspaces_cannot_authorize_owner_only_operations() {
+        let (mut workspace, _) = Workspace::create(7, "Team", 1).unwrap();
+        workspace.leave(1, 100).unwrap();
+        assert_eq!(workspace.authorize_deletion(1, true), Err(WorkspaceError::Archived));
+    }
+
+    #[test]
     fn last_departure_archives_until_deadline() {
         let (mut w, _) = Workspace::create(1, "Team", 1).unwrap();
         w.leave(1, 100).unwrap();
