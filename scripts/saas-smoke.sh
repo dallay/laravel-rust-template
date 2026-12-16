@@ -66,3 +66,7 @@ for _ in {1..30}; do
 done
 curl --silent --fail --max-time 2 "$SAAS_SMOKE_URL/up" >/dev/null
 pnpm exec playwright test
+
+# Check the optional local demo independently of the browser fixtures.
+source scripts/check-demo-seed.sh
+check_demo_seed

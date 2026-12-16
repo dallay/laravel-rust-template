@@ -1,5 +1,11 @@
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
+## Use this template
+
+Start with the [adoption guide](docs/adopting-the-template.md) to create your own SaaS,
+or load the [optional local demo](docs/adopting-the-template.md#2-explore-with-optional-demo-data)
+to explore two accounts, workspace roles and activity without sending mail.
+
 ## About Laravel
 
 Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building
