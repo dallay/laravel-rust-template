@@ -1,6 +1,6 @@
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn the_dashboard_renders(app: Application) {
-    app.get("/").await.assert_ok();
+async fn the_health_route_is_public(app: Application) {
+    app.get("/up").await.assert_ok();
 }

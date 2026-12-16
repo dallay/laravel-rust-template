@@ -6,3 +6,5 @@ use crate::events::ExampleEvent;
 pub async fn handle_example(event: Event<ExampleEvent>) {
     tracing::info!(id = event.id, "Example event received");
 }
+
+pub mod workspace_activity;
