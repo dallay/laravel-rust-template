@@ -7,7 +7,8 @@ software should be a productive, rewarding experience from day one. Laravel give
 need out of the box by handling the foundational pieces of modern web development, such as:
 
 - [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
+- A Vue frontend with [Inertia](https://laravel.com/rust/docs/inertia) and
+  [shadcn-vue](https://www.shadcn-vue.com/docs/installation/laravel).
 - Expressive [request validation](https://laravel.com/rust/docs/validation).
 - Multiple back-ends for [session](https://laravel.com/rust/docs/session)
   and [cache](https://laravel.com/rust/docs/cache) storage.
