@@ -6,6 +6,7 @@ import {
     BookOpenIcon,
     BriefcaseBusinessIcon,
     CircleDotIcon,
+    CirclePlusIcon,
     CircleUserRoundIcon,
     CreditCardIcon,
     EllipsisVerticalIcon,
@@ -15,7 +16,6 @@ import {
     LogOutIcon,
     MailIcon,
     MoreHorizontalIcon,
-    PlusIcon,
     SearchIcon,
     Settings2Icon,
     UsersRoundIcon,
@@ -68,11 +68,11 @@ function selectItem(item: string) {
 
         <div class="mb-2 flex gap-2">
             <Button
-                class="h-11 min-w-0 flex-1 justify-start gap-2 rounded-lg bg-emerald-500 px-3 text-white hover:bg-emerald-400 lg:h-8"
+                class="h-11 min-w-0 flex-1 justify-start gap-2 rounded-lg bg-emerald-500 px-3 text-primary-foreground hover:bg-emerald-400 lg:h-8"
                 size="sm"
                 @click="selectItem('Quick Create')"
             >
-                <PlusIcon data-icon="inline-start" aria-hidden="true" />
+                <CirclePlusIcon data-icon="inline-start" aria-hidden="true" />
                 Quick Create
             </Button>
             <Button

@@ -85,9 +85,9 @@ async function selectNavigationItem(item: string) {
                 </div>
 
                 <a
-                    href="https://github.com/shadcn-ui/ui/tree/main/apps/v4/app/(examples)/dashboard"
+                    href="https://github.com/unovue/shadcn-vue"
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     class="text-sm hover:underline"
                 >
                     GitHub
@@ -96,55 +96,61 @@ async function selectNavigationItem(item: string) {
 
             <main
                 id="dashboard-content"
-                class="flex w-full flex-col gap-6 p-4 sm:p-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pt-7 lg:pb-0"
+                class="@container/main flex min-w-0 w-full flex-col gap-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto"
             >
-                <section
-                    aria-label="Analytics overview"
-                    class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
-                >
-                    <Card
-                        v-for="metric in metrics"
-                        :key="metric.title"
-                        class="h-[12.5rem] min-w-0 justify-between gap-0 bg-gradient-to-t from-primary/5 to-card pt-1.5"
+                <div class="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
+                    <section
+                        aria-label="Analytics overview"
+                        class="grid min-w-0 grid-cols-1 gap-4 px-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 lg:px-6"
                     >
-                        <CardHeader class="px-4 pt-4 pb-0">
-                            <CardDescription>{{ metric.title }}</CardDescription>
-                            <CardTitle class="mt-1 text-3xl font-semibold tabular-nums">
-                                {{ metric.value }}
-                            </CardTitle>
-                            <CardAction>
-                                <span
-                                    class="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium"
-                                >
+                        <Card
+                            v-for="metric in metrics"
+                            :key="metric.title"
+                            class="h-[12.5rem] min-w-0 justify-between gap-0 bg-gradient-to-t from-primary/5 to-card pt-1.5"
+                        >
+                            <CardHeader class="px-4 pt-4 pb-0">
+                                <CardDescription>{{ metric.title }}</CardDescription>
+                                <CardTitle class="mt-1 text-3xl font-semibold tabular-nums">
+                                    {{ metric.value }}
+                                </CardTitle>
+                                <CardAction>
+                                    <span
+                                        class="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium"
+                                    >
+                                        <TrendingDownIcon
+                                            v-if="metric.direction === 'down'"
+                                            class="size-3"
+                                            aria-hidden="true"
+                                        />
+                                        <TrendingUpIcon v-else class="size-3" aria-hidden="true" />
+                                        {{ metric.change }}
+                                    </span>
+                                </CardAction>
+                            </CardHeader>
+                            <CardFooter
+                                class="mt-auto flex-col items-start gap-1.5 border-0 bg-transparent px-4 pt-3 pb-11 text-sm"
+                            >
+                                <div class="flex w-full items-start justify-between gap-2 font-medium">
+                                    <span class="min-w-0 flex-1">{{ metric.detail }}</span>
                                     <TrendingDownIcon
                                         v-if="metric.direction === 'down'"
-                                        class="size-3"
+                                        class="mt-0.5 size-4 shrink-0"
                                         aria-hidden="true"
                                     />
-                                    <TrendingUpIcon v-else class="size-3" aria-hidden="true" />
-                                    {{ metric.change }}
-                                </span>
-                            </CardAction>
-                        </CardHeader>
-                        <CardFooter
-                            class="mt-auto flex-col items-start gap-1.5 border-0 bg-transparent px-4 pt-3 pb-11 text-sm"
-                        >
-                            <div class="flex w-full items-start justify-between gap-2 font-medium">
-                                <span class="min-w-0 flex-1">{{ metric.detail }}</span>
-                                <TrendingDownIcon
-                                    v-if="metric.direction === 'down'"
-                                    class="mt-0.5 size-4 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                <TrendingUpIcon v-else class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                            </div>
-                            <div class="text-muted-foreground">{{ metric.note }}</div>
-                        </CardFooter>
-                    </Card>
-                </section>
+                                    <TrendingUpIcon v-else class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                </div>
+                                <div class="text-muted-foreground">{{ metric.note }}</div>
+                            </CardFooter>
+                        </Card>
+                    </section>
 
-                <DashboardChart />
-                <DashboardTable ref="table" />
+                    <div class="px-4 lg:px-6">
+                        <DashboardChart />
+                    </div>
+                    <div class="px-4 lg:px-6">
+                        <DashboardTable ref="table" />
+                    </div>
+                </div>
             </main>
         </div>
     </div>
