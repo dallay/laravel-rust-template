@@ -11,6 +11,7 @@ on:
             - 'pnpm-lock.yaml'
             - 'scripts/saas-db-bridge.mjs'
             - 'scripts/stress/**'
+            - 'e2e/fixtures/saas.mjs'
             - '.github/workflows/stress.yml'
     workflow_dispatch:
         inputs:
