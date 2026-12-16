@@ -1,5 +1,36 @@
-use laravel::inertia::{self, Page, props};
+use laravel::auth::Authenticated;
+use laravel::http::{IntoResponse, Response};
+use laravel::inertia::{self, props};
+use laravel::prelude::*;
+use laravel::session::Session;
 
-pub async fn show() -> Page {
-    inertia::render("Dashboard", props! { laravelVersion => laravel::VERSION })
+use crate::models::User;
+use crate::workspaces::laravel_adapter;
+
+use super::workspaces::SELECTED;
+
+#[laravel::auth::page(home)]
+pub(crate) async fn show(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Response> {
+    let spaces = laravel_adapter::list(user.id).await?;
+    let selected = session.get::<u64>(SELECTED);
+    let Some(active) = spaces
+        .iter()
+        .find(|space| Some(space.id) == selected)
+        .or_else(|| spaces.first())
+    else {
+        return Ok(Redirect::to("/workspaces").into_response());
+    };
+
+    session.put(SELECTED, active.id);
+    Ok(inertia::render(
+        "Dashboard",
+        props! {
+            laravelVersion => laravel::VERSION,
+            activeWorkspace => active,
+            workspaces => &spaces,
+            accountName => user.name,
+            csrfToken => laravel::session::csrf_token()?,
+        },
+    )
+    .into_response())
 }

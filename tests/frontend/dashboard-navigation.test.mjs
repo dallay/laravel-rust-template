@@ -36,7 +36,11 @@ function staticAttribute(element, name) {
 
 test('the profile trigger opens a dropdown with the account actions', () => {
     const template = parseTemplate(navigationPath);
-    const dropdown = elements(template).find((element) => element.tag === 'DropdownMenu');
+    const dropdown = elements(template).find(
+        (element) =>
+            element.tag === 'DropdownMenu' &&
+            elements(element).some((child) => staticAttribute(child, 'aria-label') === 'Open account menu'),
+    );
 
     assert.ok(dropdown, 'Expected the profile area to use DropdownMenu');
 
@@ -61,10 +65,14 @@ test('the profile trigger opens a dropdown with the account actions', () => {
 
 test('the closed sidebar account area matches the reference appearance', () => {
     const template = parseTemplate(navigationPath);
-    const dropdown = elements(template).find((element) => element.tag === 'DropdownMenu');
+    const dropdown = elements(template).find(
+        (element) =>
+            element.tag === 'DropdownMenu' &&
+            elements(element).some((child) => staticAttribute(child, 'aria-label') === 'Open account menu'),
+    );
     const trigger = elements(dropdown).find((element) => element.tag === 'DropdownMenuTrigger');
     const button = elements(trigger).find((element) => element.tag === 'Button');
-    const avatar = elements(trigger).find((element) => element.tag === 'img');
+    const avatar = elements(trigger).find((element) => element.tag === 'CircleUserRoundIcon');
     const buttonClasses = staticAttribute(button, 'class');
     const footer = elements(template).find(
         (element) => element.tag === 'div' && staticAttribute(element, 'class')?.includes('mt-auto'),
@@ -79,9 +87,7 @@ test('the closed sidebar account area matches the reference appearance', () => {
     assert.match(buttonClasses, /hover:bg-sidebar-accent/);
     assert.match(buttonClasses, /data-\[state=open\]:bg-sidebar-accent/);
     assert.ok(avatar, 'Expected the profile image to be visible while the menu is closed');
-    assert.equal(staticAttribute(avatar, 'src'), 'https://github.com/shadcn.png?size=64');
-    assert.equal(staticAttribute(avatar, 'alt'), '');
-    assert.match(staticAttribute(avatar, 'class'), /(?:^|\s)grayscale(?:\s|$)/);
+    assert.equal(staticAttribute(avatar, 'aria-hidden'), 'true');
     assert.ok(footer, 'Expected the sidebar footer actions');
     assert.doesNotMatch(staticAttribute(footer, 'class'), /border-t/);
     assert.deepEqual(
