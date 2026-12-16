@@ -76,6 +76,9 @@ jobs:
             - name: Typecheck
               run: pnpm types:check
 
+            - name: Test frontend
+              run: pnpm test
+
             - name: Lint and format
               run: pnpm check
 

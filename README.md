@@ -27,6 +27,21 @@ Laravel for Rust has extensive and thorough [documentation](https://laravel.com/
 it a breeze to get started with the framework. If you're new to Laravel for Rust, start with
 the [installation guide](https://laravel.com/rust/docs/installation).
 
+## Git hooks
+
+Install project dependencies, then enable the local Git hooks:
+
+```sh
+pnpm install
+pnpm hooks:install
+```
+
+Pre-commit checks Rust formatting and compilation, plus staged frontend files. Pre-push runs Clippy,
+Rust tests, frontend tests, and TypeScript checks. Before pushing, set `TEST_DATABASE_URL` to a
+reachable, disposable PostgreSQL database. The hook passes it to `cargo test` as `DATABASE_URL` and
+fails fast if it is unset, so it cannot silently use the development database. Run the frontend
+tests directly with `pnpm test`; CI runs the same test suite.
+
 ## Code of Conduct
 
 In order to ensure that the Laravel community is welcoming to all, please review and abide by
