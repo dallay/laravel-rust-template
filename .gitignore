@@ -38,6 +38,9 @@ Thumbs.db
 .gemini/skills.bak
 .github/copilot-instructions.md
 .github/copilot-instructions.md.bak
+.junie/
+.junie/AGENTS.md
+.junie/AGENTS.md.bak
 .opencode/command
 .opencode/command.bak
 .opencode/command/
