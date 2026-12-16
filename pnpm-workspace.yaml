@@ -6,6 +6,6 @@ blockExoticSubdeps: true
 strictDepBuilds: true
 trustPolicy: no-downgrade
 overrides:
-    undici-types: 6.29.2
+  undici-types: 6.29.2
 allowBuilds:
-    fsevents@2.3.3: true
+  fsevents@2.3.3: true
