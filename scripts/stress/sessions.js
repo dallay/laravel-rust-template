@@ -3,7 +3,7 @@ import http from 'k6/http';
 import { Counter } from 'k6/metrics';
 
 const base = __ENV.STRESS_TARGET;
-if (!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(base)) {
+if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(base)) {
     throw new Error('Use scripts/stress/run.sh to provision a disposable loopback target.');
 }
 
@@ -46,7 +46,7 @@ export const options = {
         dashboard_accepted: ['count>0'],
     },
 };
-export default function () {
+export default function exerciseScheduler() {
     // The default per-iteration cookie reset creates a new database-backed session.
     const response = http.get(base + '/register', {
         redirects: 0,

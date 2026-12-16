@@ -35,8 +35,10 @@ jobs:
             STRESS_PROFILE: ${{ inputs.profile || 'smoke' }}
         steps:
             - uses: actions/checkout@v7
-            - uses: dtolnay/rust-toolchain@stable
-            - uses: Swatinem/rust-cache@v2
+            - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+              with:
+                  toolchain: stable
+            - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
             - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e
               with:
                   runtime: node@26
@@ -46,7 +48,7 @@ jobs:
             - run: pnpm exec playwright install --with-deps chromium
             - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece
               with:
-                  k6-version: v2.4.0
+                  k6-version: 2.4.0
             - name: Run isolated stress test
               run: |
                   rm -f -- "$RUNNER_TEMP/stress-metrics.json"

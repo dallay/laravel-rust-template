@@ -72,8 +72,9 @@ curl --silent --fail --max-time 2 "$SAAS_SMOKE_URL/up" >/dev/null
 export STRESS_COOKIES="$scratch/cookies.json"
 node scripts/stress/seed.mjs
 query() {
+  local sql="$1"
   docker exec --env PGPASSWORD="$db_password" "$db_id" \
-    psql --no-password -h 127.0.0.1 -U postgres -d "$db_name" -Atqc "$1"
+    psql --no-password -h 127.0.0.1 -U postgres -d "$db_name" -Atqc "$sql"
 }
 fixture="$(query "SELECT
   (SELECT count(*) FROM users WHERE email = 'stress-owner@example.test' AND email_verified_at IS NOT NULL),
