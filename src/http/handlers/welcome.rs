@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::session::Session;
 
 use crate::models::User;
-use crate::workspaces::laravel_adapter;
+use crate::workspaces::{laravel_adapter, read_model};
 
 use super::workspaces::SELECTED;
 
@@ -21,12 +21,17 @@ pub(crate) async fn show(Authenticated(user): Authenticated<User>, session: Sess
         return Ok(Redirect::to("/workspaces").into_response());
     };
 
+    let Some(overview) = read_model::overview(active.id, user.id).await? else {
+        session.forget(SELECTED);
+        return Ok(Redirect::to("/workspaces").into_response());
+    };
     session.put(SELECTED, active.id);
     Ok(inertia::render(
         "Dashboard",
         props! {
             laravelVersion => laravel::VERSION,
             activeWorkspace => active,
+            overview => overview,
             workspaces => &spaces,
             accountName => user.name,
             csrfToken => laravel::session::csrf_token()?,

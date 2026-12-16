@@ -144,14 +144,14 @@ pub(crate) async fn register(
 
     auth.login(&user).await?;
     // The account is committed and recoverable through the resend endpoint if queueing fails.
-    if verification.send_link(&user).await.is_err() {
+    let notice = if verification.send_link(&user).await.is_err() {
         tracing::warn!("Initial verification mail could not be queued");
-        return Ok(Redirect::to("/verify-email").with(
-            "status",
-            "Could not send the verification email. Please request a new link.",
-        ));
-    }
-    Ok(Redirect::to("/verify-email").with("status", "Check your inbox for the verification link."))
+        "Could not send the verification email. Please request a new link."
+    } else {
+        "Check your inbox for the verification link."
+    };
+    inertia::flash("status", notice)?;
+    Ok(Redirect::to("/verify-email"))
 }
 
 #[laravel::auth::page(verification_notice)]
@@ -173,7 +173,8 @@ pub(crate) async fn resend(
     verification: EmailVerification<User>,
 ) -> laravel::Result<Redirect> {
     verification.send_link(&user).await?;
-    Ok(Redirect::to("/verify-email").with("status", "Check your inbox for a new verification link."))
+    inertia::flash("status", "Check your inbox for a new verification link.")?;
+    Ok(Redirect::to("/verify-email"))
 }
 
 pub(crate) async fn logout(auth: Auth<User>, inertia: inertia::Inertia) -> laravel::Result<Redirect> {
@@ -186,12 +187,13 @@ pub(crate) async fn show_forgot() -> Response {
     private(inertia::render("Auth/ForgotPassword", props! {}).into_response())
 }
 
-pub(crate) async fn forgot(passwords: Passwords<User>, Valid(form): Valid<Forgot>) -> Redirect {
+pub(crate) async fn forgot(passwords: Passwords<User>, Valid(form): Valid<Forgot>) -> laravel::Result<Redirect> {
     if passwords.send_reset_link(&normalize_email(&form.email)).await.is_err() {
         // Keep both the response and user-facing message independent of account existence.
         tracing::warn!("Password reset mail could not be queued");
     }
-    Redirect::to("/forgot-password").with("status", "If that email has an account, a reset link will be sent.")
+    inertia::flash("status", "If that email has an account, a reset link will be sent.")?;
+    Ok(Redirect::to("/forgot-password"))
 }
 
 #[laravel::auth::page(reset_password)]
@@ -212,5 +214,6 @@ pub(crate) async fn reset(passwords: Passwords<User>, Valid(form): Valid<Reset>)
     passwords
         .reset(&normalize_email(&form.email), &form.token, &form.password)
         .await?;
-    Ok(Redirect::to("/login").with("status", "Your password was reset."))
+    inertia::flash("status", "Your password was reset.")?;
+    Ok(Redirect::to("/login"))
 }

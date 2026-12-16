@@ -61,3 +61,5 @@ Thumbs.db
 /opencode.json
 # END AI Agent Symlinks
 !/.agents/rpi/
+
+/.playwright-smoke/

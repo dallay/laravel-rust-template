@@ -2,7 +2,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "concurrently --kill-others --names server,queue,vite --prefix-colors blue,green,magenta \"pnpm run dev:server\" \"pnpm run dev:queue\" \"pnpm run dev:vite\"",
+        "dev": "concurrently --kill-others --names server,queue,scheduler,vite --prefix-colors blue,green,yellow,magenta \"pnpm run dev:server\" \"pnpm run dev:queue\" \"pnpm run dev:scheduler\" \"pnpm run dev:vite\"",
         "dev:server": "nodemon --watch src --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run\"",
         "dev:queue": "nodemon --watch src --watch database/migrations --watch database/schema --watch Cargo.toml --watch Cargo.lock --watch .env --ext rs,sql,toml,lock,env --delay 300ms --signal SIGTERM --exec \"cargo run --quiet -- queue:work\"",
         "dev:vite": "vp dev",
@@ -13,7 +13,9 @@
         "check": "vp check",
         "check:fix": "vp check --fix",
         "test": "node --test tests/frontend/*.test.mjs",
-        "hooks:install": "lefthook install"
+        "hooks:install": "lefthook install",
+        "test:e2e": "bash scripts/saas-smoke.sh",
+        "dev:scheduler": "cargo run --quiet -- schedule:work"
     },
     "dependencies": {
         "@inertiajs/vite": "^3.11.0",
@@ -31,6 +33,7 @@
         "vue": "^3.5.47"
     },
     "devDependencies": {
+        "@playwright/test": "1.65.2",
         "@types/node": "^26.0.0",
         "@vitejs/plugin-vue": "^6.1.1",
         "@vue/compiler-sfc": "3.5.47",
