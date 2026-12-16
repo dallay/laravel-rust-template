@@ -21,6 +21,9 @@ pub fn configure() -> ApplicationBuilder {
                 .channels(routes::channels::routes)
                 .health("/up");
         })
+        .with_errors(|errors, _| {
+            errors.dont_flash(["invite_token", "token"]);
+        })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))

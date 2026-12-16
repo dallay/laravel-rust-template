@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Component } from 'vue';
+import { ref, type Component } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     ActivityIcon,
     BellIcon,
@@ -29,10 +30,19 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from 'reka-ui';
+import { message, post } from '@/lib/workspace-requests';
 import { Button } from '@/components/ui/button';
 
 const props = defineProps<{
     activeItem: string;
+}>();
+
+type Workspace = { id: number; name: string };
+const page = usePage<{
+    activeWorkspace?: Workspace;
+    workspaces?: Workspace[];
+    accountName?: string;
+    csrfToken?: string;
 }>();
 
 const emit = defineEmits<{
@@ -54,6 +64,23 @@ const documentItems: { label: string; icon: Component }[] = [
     { label: 'More', icon: MoreHorizontalIcon },
 ];
 
+const switching = ref(false);
+const switchError = ref('');
+
+async function switchWorkspace(id: number) {
+    if (switching.value || !page.props.csrfToken) return;
+    switching.value = true;
+    switchError.value = '';
+    try {
+        await post('/workspaces/' + id + '/select', {}, page.props.csrfToken);
+        router.visit('/');
+    } catch (error) {
+        switchError.value = message(error);
+    } finally {
+        switching.value = false;
+    }
+}
+
 function selectItem(item: string) {
     emit('select', item);
 }
@@ -63,8 +90,36 @@ function selectItem(item: string) {
     <div class="flex h-full flex-col px-4 pt-4 pb-0">
         <a href="/" class="mb-3 flex h-9 items-center gap-2 rounded-md px-2 font-semibold tracking-tight">
             <CircleDotIcon class="size-5" aria-hidden="true" />
-            <span>Acme Inc.</span>
+            <span class="truncate">{{ page.props.activeWorkspace?.name ?? 'Dashboard' }}</span>
         </a>
+
+        <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+                <Button variant="outline" class="mb-2 justify-start" aria-label="Switch workspace">
+                    <UsersRoundIcon aria-hidden="true" />
+                    Switch workspace
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="z-50 min-w-48 rounded-md border bg-popover p-1 shadow-lg">
+                <DropdownMenuItem
+                    v-for="space in page.props.workspaces ?? []"
+                    :key="space.id"
+                    :disabled="switching"
+                    class="block w-full truncate rounded px-2 py-1.5 text-left text-sm data-[highlighted]:bg-accent"
+                    :aria-current="space.id === page.props.activeWorkspace?.id ? 'true' : undefined"
+                    @select="switchWorkspace(space.id)"
+                >
+                    {{ space.name }}
+                </DropdownMenuItem>
+                <DropdownMenuItem as-child>
+                    <Link href="/workspaces" class="block rounded px-2 py-1.5 text-sm data-[highlighted]:bg-accent"
+                        >Manage workspaces</Link
+                    >
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+
+        <p v-if="switchError" role="alert" class="mb-2 text-sm text-destructive">{{ switchError }}</p>
 
         <div class="mb-2 flex gap-2">
             <Button
@@ -160,18 +215,10 @@ function selectItem(item: string) {
                         class="h-auto min-h-12 w-full justify-start gap-3 rounded-lg px-2 py-2 text-left hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent"
                         aria-label="Open account menu"
                     >
-                        <img
-                            src="https://github.com/shadcn.png?size=64"
-                            alt=""
-                            width="32"
-                            height="32"
-                            class="size-8 shrink-0 rounded-md object-cover grayscale"
-                            loading="lazy"
-                            decoding="async"
-                        />
+                        <CircleUserRoundIcon class="size-8 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-medium">shadcn</p>
-                            <p class="truncate text-xs text-muted-foreground">m@example.com</p>
+                            <p class="truncate text-sm font-medium">{{ page.props.accountName }}</p>
+                            <p class="truncate text-xs text-muted-foreground">Signed in</p>
                         </div>
                         <EllipsisVerticalIcon class="size-4 shrink-0" aria-hidden="true" />
                     </Button>
@@ -185,18 +232,10 @@ function selectItem(item: string) {
                 >
                     <DropdownMenuGroup>
                         <DropdownMenuLabel class="flex items-center gap-3 px-2 py-2 font-normal">
-                            <img
-                                src="https://github.com/shadcn.png?size=64"
-                                alt=""
-                                width="32"
-                                height="32"
-                                class="size-8 shrink-0 rounded-md object-cover grayscale"
-                                loading="lazy"
-                                decoding="async"
-                            />
+                            <CircleUserRoundIcon class="size-8 shrink-0 text-muted-foreground" aria-hidden="true" />
                             <div class="min-w-0">
-                                <p class="truncate text-sm font-medium">shadcn</p>
-                                <p class="truncate text-xs text-muted-foreground">m@example.com</p>
+                                <p class="truncate text-sm font-medium">{{ page.props.accountName }}</p>
+                                <p class="truncate text-xs text-muted-foreground">Signed in</p>
                             </div>
                         </DropdownMenuLabel>
                     </DropdownMenuGroup>
@@ -228,7 +267,7 @@ function selectItem(item: string) {
                     <DropdownMenuGroup>
                         <DropdownMenuItem
                             class="flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
-                            @select="selectItem('Log out')"
+                            @select="router.post('/logout')"
                         >
                             <LogOutIcon class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                             Log out

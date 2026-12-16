@@ -27,6 +27,20 @@ Laravel for Rust has extensive and thorough [documentation](https://laravel.com/
 it a breeze to get started with the framework. If you're new to Laravel for Rust, start with
 the [installation guide](https://laravel.com/rust/docs/installation).
 
+## Identity and workspaces
+
+The template ships with login, email verification, password recovery, and a workspace switcher.
+Public signup is off by default. To start a private deployment, migrate the database, run
+`cargo run -- identity:bootstrap`, sign in, and verify your email. Owners can issue short-lived,
+single-use workspace invite links from workspace settings and share them with the recipient.
+In development, set `REGISTRATION_OPEN=true` to exercise public signup.
+
+Run `cargo run -- queue:work` for verification and reset mail, and `cargo run -- schedule:work`
+to dispatch domain events and apply workspace retention. Use PostgreSQL, shared cache/sessions,
+a real mail transport, a canonical HTTPS `APP_URL`, and an application key in production.
+See [Identity and workspaces](docs/architecture/identity-and-workspaces.md) for boundaries,
+tenant rules, and the transactional outbox.
+
 ## Git hooks
 
 Install project dependencies, then enable the local Git hooks:
