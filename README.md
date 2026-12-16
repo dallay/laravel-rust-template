@@ -56,10 +56,11 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-The smoke creates and removes its own PostgreSQL container and loopback web server. It
-creates two synthetic accounts and verifies email, invitation redemption, workspace access
-and isolation, activity, and sign-out. It sends no real mail. GitHub Actions runs the same
-command. See the [operator checklist](docs/architecture/mini-saas-readiness.md) before hosting it.
+The smoke creates and removes its own PostgreSQL 19 container and loopback web server.
+It uses synthetic accounts to verify email, invitation redemption, workspace access and
+isolation, activity, encrypted history after sign-out, and single-use password recovery.
+It sends no real mail. GitHub Actions runs the same command. See the
+[operator checklist](docs/architecture/mini-saas-readiness.md) before hosting it.
 
 ## Identity and workspaces
 
