@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { escapeHeadText } from '@/lib/head-text';
 
-defineProps<{ title: string; description: string; status?: string }>();
+const props = defineProps<{ title: string; description: string; status?: string }>();
+const page = usePage();
+const notice = computed(() => (typeof page.flash?.status === 'string' ? page.flash.status : props.status));
 </script>
 
 <template>
@@ -20,7 +23,7 @@ defineProps<{ title: string; description: string; status?: string }>();
                 <CardDescription>{{ description }}</CardDescription>
             </CardHeader>
             <CardContent>
-                <output v-if="status" class="mb-4 block text-sm text-muted-foreground">{{ status }}</output>
+                <output v-if="notice" class="mb-4 block text-sm text-muted-foreground">{{ notice }}</output>
                 <slot />
             </CardContent>
         </Card>

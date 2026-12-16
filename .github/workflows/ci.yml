@@ -55,6 +55,21 @@ jobs:
             - name: Test
               run: cargo test
 
+            - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+              with:
+                  runtime: node@24
+                  cache: true
+                  install: false
+
+            - name: Install browser test dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Install Chromium
+              run: pnpm exec playwright install --with-deps chromium
+
+            - name: Exercise signup and workspace isolation in Chromium
+              run: pnpm test:e2e
+
     frontend:
         name: Frontend
         runs-on: ubuntu-latest

@@ -27,6 +27,40 @@ Laravel for Rust has extensive and thorough [documentation](https://laravel.com/
 it a breeze to get started with the framework. If you're new to Laravel for Rust, start with
 the [installation guide](https://laravel.com/rust/docs/installation).
 
+## Run the mini SaaS locally
+
+Prerequisites: Rust 1.99+, the Node and pnpm versions in `package.json`, and Docker with Compose.
+
+```sh
+test -f .env || cp .env.example .env
+pnpm install --frozen-lockfile
+docker compose up -d --wait db
+# Generate only when APP_KEY is empty. Do not rotate an existing key during setup.
+if grep -qx 'APP_KEY=' .env; then cargo run -- key:generate; fi
+cargo run -- migrate
+cargo run -- identity:bootstrap
+pnpm dev
+```
+
+Open `http://localhost:8000/login`, sign in as the bootstrapped owner, and request a
+verification link. The local log mailer writes the link to the queue process instead of
+sending real email. Once verified, choose a workspace, create a team and share a
+single-use link. The dashboard shows recent events and membership counts for the active
+workspace; it does not fabricate business metrics. `pnpm dev` starts the web server,
+queue worker, scheduler and Vite.
+
+Run the production-built browser smoke without using your development database:
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+The smoke creates and removes its own PostgreSQL container and loopback web server. It
+creates two synthetic accounts and verifies email, invitation redemption, workspace access
+and isolation, activity, and sign-out. It sends no real mail. GitHub Actions runs the same
+command. See the [operator checklist](docs/architecture/mini-saas-readiness.md) before hosting it.
+
 ## Identity and workspaces
 
 The template ships with login, email verification, password recovery, and a workspace switcher.
