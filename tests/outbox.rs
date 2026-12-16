@@ -1,6 +1,7 @@
 use app::outbox::{self, DomainEvent};
 use laravel::db;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -47,7 +48,8 @@ async fn the_event_and_business_transaction_commit_or_rollback_together(_app: Ap
 }
 
 #[laravel::test]
-async fn the_consumer_savepoint_rolls_back_before_a_retry_is_scheduled(_app: Application) -> laravel::Result<()> {
+async fn the_consumer_savepoint_rolls_back_before_a_retry_is_scheduled(app: Application) -> laravel::Result<()> {
+    app.freeze_time();
     let connection = db::default_connection()?;
     let mut tx = connection.begin().await?;
     let event_id = outbox::enqueue(&mut tx, &Verified { user_id: 42 }).await?;
@@ -67,8 +69,11 @@ async fn the_consumer_savepoint_rolls_back_before_a_retry_is_scheduled(_app: App
     assert_eq!(count, Some(1));
     assert!(!outbox::dispatch_one(&connection, async |_, _| Ok(())).await?);
 
+    app.travel(29.seconds());
+    assert!(!outbox::dispatch_one(&connection, async |_, _| Ok(())).await?);
+    app.travel(1.seconds());
     connection
-        .query("UPDATE outbox_events SET attempts = 9, available_at = clock_timestamp() WHERE id = $1")
+        .query("UPDATE outbox_events SET attempts = 9 WHERE id = $1")
         .bind(event_id)
         .statement()
         .await?;

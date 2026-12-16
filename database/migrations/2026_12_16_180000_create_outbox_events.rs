@@ -7,8 +7,8 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             kind VARCHAR(150) NOT NULL,
             stream_id VARCHAR(150) NOT NULL,
             payload JSONB NOT NULL,
-            occurred_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
-            available_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+            occurred_at TIMESTAMPTZ NOT NULL,
+            available_at TIMESTAMPTZ NOT NULL,
             attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
             dispatched_at TIMESTAMPTZ,
             failed_at TIMESTAMPTZ

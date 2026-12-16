@@ -81,7 +81,9 @@ async fn verified_session_can_view_workspaces_and_logout(app: Application) -> la
         password: "test-passphrase-good"
     })
     .await?;
-    app.get("/workspaces").acting_as(&user).await.assert_ok();
+    let page = app.get("/workspaces").acting_as(&user).await;
+    page.assert_ok();
+    assert!(page.text().contains(r#""encryptHistory":true"#));
     app.post("/logout")
         .acting_as(&user)
         .await

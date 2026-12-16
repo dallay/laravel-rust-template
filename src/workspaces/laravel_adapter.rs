@@ -180,8 +180,11 @@ pub(crate) async fn settings(user: u64, id: u64) -> laravel::Result<(String, boo
 }
 
 pub(crate) async fn select(user: u64, id: u64) -> laravel::Result<()> {
-    let (w, _, _) = load(id, false).await?;
-    w.can_switch(user).map_err(denial)
+    db::transaction(async move |_| {
+        let (w, _, _) = load(id, true).await?;
+        w.can_switch(user).map_err(denial)
+    })
+    .await
 }
 
 async fn insert(tx: &mut Transaction<'_>, user: u64, name: &str, personal: bool) -> laravel::Result<u64> {

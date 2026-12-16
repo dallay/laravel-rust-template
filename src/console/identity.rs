@@ -1,46 +1,29 @@
 //! Safe first-owner bootstrapping for deployments with invite-only registration.
 
 use laravel::console::{Console, command};
+use laravel::validation::Validate;
 
 use crate::identity::application::{self, Registration};
 use crate::identity::domain::{Enrollment, valid_password_length};
 use crate::identity::laravel_adapter::LaravelEnrollmentStore;
 
-fn bootstrap_email(value: &str) -> bool {
-    let email = value.trim();
-    let Some((local, domain)) = email.split_once('@') else {
-        return false;
-    };
-    !local.is_empty()
-        && local.len() <= 64
-        && email.len() <= 254
-        && local
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || b".+_%-".contains(&c))
-        && domain.contains('.')
-        && domain.split('.').all(|label| {
-            !label.is_empty()
-                && label.len() <= 63
-                && !label.starts_with('-')
-                && !label.ends_with('-')
-                && label.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
-        })
+#[derive(Validate)]
+struct BootstrapEmail {
+    #[validate(required, email)]
+    email: String,
 }
 
 #[command("identity:bootstrap")]
 pub async fn bootstrap(console: &mut Console) -> laravel::Result<u8> {
     let name = console.ask("Owner name").required(true).await?;
-    let email = console
-        .ask("Owner email")
-        .required(true)
-        .validate(|value: &String| {
-            if bootstrap_email(value) {
-                Ok(())
-            } else {
-                Err("Enter a valid email address.")
-            }
-        })
-        .await?;
+    let email = console.ask("Owner email").required(true).await?;
+    let input = BootstrapEmail {
+        email: email.trim().to_owned(),
+    };
+    if input.validate().await.is_err() {
+        console.error("Enter a valid email address.");
+        return Ok(1);
+    }
     let password = console.password("Owner password").required(true).await?;
     if !valid_password_length(password.len()) {
         console.error("Use a password of 12 to 72 bytes.");
@@ -55,7 +38,7 @@ pub async fn bootstrap(console: &mut Console) -> laravel::Result<u8> {
         &LaravelEnrollmentStore,
         Registration {
             name: &name,
-            email: &email,
+            email: &input.email,
             enrollment: Enrollment::Bootstrap,
             invitation: None,
         },

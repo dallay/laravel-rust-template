@@ -28,12 +28,13 @@ pub struct Envelope {
 pub async fn enqueue(tx: &mut Transaction<'_>, event: &impl DomainEvent) -> laravel::Result<i64> {
     let payload = serde_json::to_string(event)?;
     tx.query(
-        "INSERT INTO outbox_events (kind, stream_id, payload)
-         VALUES ($1, $2, CAST($3 AS jsonb)) RETURNING id",
+        "INSERT INTO outbox_events (kind, stream_id, payload, occurred_at, available_at)
+         VALUES ($1, $2, CAST($3 AS jsonb), $4, $4) RETURNING id",
     )
     .bind(event_kind(event))
     .bind(event.stream_id())
     .bind(payload)
+    .bind(laravel::now())
     .scalar()
     .await?
     .ok_or_else(|| laravel::Error::msg("outbox insert returned no event ID"))
@@ -58,9 +59,10 @@ where
                             FLOOR(EXTRACT(EPOCH FROM occurred_at))::bigint AS occurred_at
                      FROM outbox_events
                      WHERE dispatched_at IS NULL AND failed_at IS NULL
-                       AND available_at <= clock_timestamp()
+                       AND available_at <= $1
                      ORDER BY available_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
                 )
+                .bind(laravel::now())
                 .select_one()
                 .await?
             else {
@@ -83,10 +85,11 @@ where
                     consumer.commit().await?;
                     tx.query(
                         "UPDATE outbox_events
-                         SET dispatched_at = clock_timestamp(), attempts = attempts + 1
+                         SET dispatched_at = $2, attempts = attempts + 1
                          WHERE id = $1 AND dispatched_at IS NULL AND failed_at IS NULL",
                     )
                     .bind(event.id)
+                    .bind(laravel::now())
                     .statement()
                     .await?;
                 }
@@ -95,11 +98,12 @@ where
                     tx.query(
                         "UPDATE outbox_events
                          SET attempts = attempts + 1,
-                             available_at = clock_timestamp() + INTERVAL '30 seconds',
-                             failed_at = CASE WHEN attempts + 1 >= 10 THEN clock_timestamp() END
+                             available_at = $2::timestamptz + INTERVAL '30 seconds',
+                             failed_at = CASE WHEN attempts + 1 >= 10 THEN $2 END
                          WHERE id = $1 AND dispatched_at IS NULL AND failed_at IS NULL",
                     )
                     .bind(event.id)
+                    .bind(laravel::now())
                     .statement()
                     .await?;
                     tracing::warn!(event_id = event.id, "outbox consumer failed");

@@ -18,7 +18,7 @@ defineProps<{
             :name="name"
             :type="type"
             :autocomplete="autofill"
-            :value="value"
+            :defaultValue="value ?? ''"
             :readonly="readonly"
             :aria-invalid="error ? true : undefined"
             :aria-describedby="error ? `${name}-error` : undefined"
