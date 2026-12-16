@@ -3,7 +3,7 @@ defineProps<{
     name: string;
     label: string;
     type: 'text' | 'email' | 'password';
-    autocomplete: string;
+    autofill: 'name' | 'email' | 'current-password' | 'new-password';
     error?: string;
     value?: string;
     readonly?: boolean;
@@ -17,7 +17,7 @@ defineProps<{
             :id="name"
             :name="name"
             :type="type"
-            :autocomplete="autocomplete"
+            :autocomplete="autofill"
             :value="value"
             :readonly="readonly"
             :aria-invalid="error ? true : undefined"

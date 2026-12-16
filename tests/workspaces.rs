@@ -113,3 +113,44 @@ async fn invitation_is_email_bound_and_single_use(app: Application) -> laravel::
     .await;
     Ok(())
 }
+
+#[laravel::test]
+async fn workspace_deletion_requires_the_current_password(app: Application) -> laravel::Result<()> {
+    use laravel::db::values;
+    let owner = User::factory().create().await?;
+    app.post("/workspaces")
+        .acting_as(&owner)
+        .json(json!({"name":"Deletion fixture"}))
+        .await
+        .assert_ok();
+    let workspace_id = db::table("workspaces")
+        .filter(col("name").eq("Deletion fixture"))
+        .value::<u64>("id")
+        .await?
+        .expect("created workspace");
+    let hash = laravel::hash::make("new-correct-password").await?;
+    db::table("users")
+        .filter(col("id").eq(owner.id))
+        .update(values! { password: hash.as_str() })
+        .await?;
+    let path = format!("/workspaces/{workspace_id}/actions");
+    app.post(&path)
+        .acting_as(&owner)
+        .json(json!({"action":"delete","password":"password"}))
+        .await
+        .assert_status(403);
+    app.get(format!("/workspaces/{workspace_id}"))
+        .acting_as(&owner)
+        .await
+        .assert_ok();
+    app.post(&path)
+        .acting_as(&owner)
+        .json(json!({"action":"delete","password":"new-correct-password"}))
+        .await
+        .assert_ok();
+    app.get(format!("/workspaces/{workspace_id}"))
+        .acting_as(&owner)
+        .await
+        .assert_not_found();
+    Ok(())
+}

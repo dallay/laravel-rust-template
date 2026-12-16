@@ -16,26 +16,19 @@ defineProps<{ email: string; token: string; status?: string }>();
             class="grid gap-4"
         >
             <input type="hidden" name="token" :value="token" />
-            <AuthField
-                name="email"
-                label="Email"
-                type="email"
-                autocomplete="email"
-                :value="email"
-                :error="errors.email"
-            />
+            <AuthField name="email" label="Email" type="email" autofill="email" :value="email" :error="errors.email" />
             <AuthField
                 name="password"
                 label="New password"
                 type="password"
-                autocomplete="new-password"
+                autofill="new-password"
                 :error="errors.password"
             />
             <AuthField
                 name="password_confirmation"
                 label="Confirm new password"
                 type="password"
-                autocomplete="new-password"
+                autofill="new-password"
                 :error="errors.password_confirmation"
             />
             <p v-if="errors.token || errors.form" role="alert" class="text-sm text-destructive">

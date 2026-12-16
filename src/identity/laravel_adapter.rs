@@ -13,7 +13,7 @@ use super::domain::Enrollment;
 pub(crate) struct LaravelEnrollmentStore;
 
 impl DomainEvent for AccountRegistered {
-    const KIND: &'static str = "identity.account_registered.v1";
+    const KIND: &str = "identity.account_registered.v1";
 
     fn stream_id(&self) -> String {
         self.account_id.to_string()

@@ -4,7 +4,7 @@ use laravel::db::{self, Builder, FromRow, Transaction, col, values};
 use laravel::http::StatusCode;
 use serde::Serialize;
 
-use super::domain::{Role, Workspace, WorkspaceError, WorkspaceEvent};
+use super::domain::{ARCHIVE_RETENTION_SECONDS, Role, Workspace, WorkspaceError, WorkspaceEvent};
 use crate::outbox::{self, DomainEvent};
 
 #[derive(FromRow, Serialize)]
@@ -43,7 +43,7 @@ struct RecordedWorkspaceChange {
 }
 
 impl DomainEvent for RecordedWorkspaceChange {
-    const KIND: &'static str = "workspaces.changed.v1";
+    const KIND: &str = "workspaces.changed.v1";
     fn stream_id(&self) -> String {
         format!("workspace:{}", self.workspace_id)
     }
@@ -158,7 +158,7 @@ pub(crate) async fn list(user: u64) -> laravel::Result<Vec<WorkspaceSummary>> {
 pub(crate) async fn archived(user: u64) -> laravel::Result<Vec<ArchivedSummary>> {
     db::table("workspaces")
         .select(["id", "name"])
-        .filter(col("archived_by").eq(user) & col("archived_at").gt(now().saturating_sub(30 * 24 * 60 * 60)))
+        .filter(col("archived_by").eq(user) & col("archived_at").gt(now().saturating_sub(ARCHIVE_RETENTION_SECONDS)))
         .order_by(col("id").desc())
         .get()
         .await
@@ -229,7 +229,7 @@ pub(crate) enum Action<'a> {
     Transfer(u64),
     Leave,
     Restore,
-    Delete(bool),
+    Delete(&'a str),
 }
 
 async fn persist(w: &Workspace, before: &BTreeMap<u64, Role>) -> laravel::Result<()> {
@@ -277,7 +277,23 @@ pub(crate) async fn change(user: u64, id: u64, action: Action<'_>) -> laravel::R
             Action::Transfer(target) => w.transfer(user, target),
             Action::Leave => w.leave(user, now()),
             Action::Restore => w.recover(user, now()),
-            Action::Delete(reauth) => w.authorize_deletion(user, reauth),
+            Action::Delete(password) => {
+                w.authorize_deletion(user, true).map_err(denial)?;
+                let verified = if password.is_empty() || password.len() > laravel::hash::MAX_PASSWORD_BYTES {
+                    false
+                } else {
+                    let stored = db::table("users")
+                        .filter(col("id").eq(user))
+                        .lock_for_update()
+                        .value::<String>("password")
+                        .await?;
+                    match stored {
+                        Some(hash) => laravel::hash::check(password, hash).await,
+                        None => false,
+                    }
+                };
+                w.authorize_deletion(user, verified)
+            }
         }
         .map_err(denial)?;
         if matches!(event, WorkspaceEvent::Deleted { .. }) {
@@ -455,7 +471,7 @@ pub(crate) async fn accept_signup_invitation(
 /// Bounded retention job; recheck every candidate under its aggregate lock.
 pub(crate) async fn purge_expired() -> laravel::Result<u64> {
     let ids = db::table("workspaces")
-        .filter(col("archived_at").le(now().saturating_sub(30 * 24 * 60 * 60)))
+        .filter(col("archived_at").le(now().saturating_sub(ARCHIVE_RETENTION_SECONDS)))
         .order_by(col("archived_at").asc())
         .limit(100)
         .pluck::<u64>("id")

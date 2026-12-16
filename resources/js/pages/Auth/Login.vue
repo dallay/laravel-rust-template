@@ -16,12 +16,12 @@ defineProps<{ registrationOpen?: boolean; status?: string }>();
             v-slot="{ errors, processing }"
             class="grid gap-4"
         >
-            <AuthField name="email" label="Email" type="email" autocomplete="email" :error="errors.email" />
+            <AuthField name="email" label="Email" type="email" autofill="email" :error="errors.email" />
             <AuthField
                 name="password"
                 label="Password"
                 type="password"
-                autocomplete="current-password"
+                autofill="current-password"
                 :error="errors.password"
             />
             <p v-if="errors.form" role="alert" class="text-sm text-destructive">{{ errors.form }}</p>

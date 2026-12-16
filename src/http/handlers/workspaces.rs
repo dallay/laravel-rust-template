@@ -135,15 +135,7 @@ pub(crate) async fn update(
         "transfer" => Action::Transfer(form.member_id.ok_or_else(required)?),
         "leave" => Action::Leave,
         "restore" => Action::Restore,
-        "delete" => {
-            adapter::select(user.id, id).await?;
-            let password = form.password.ok_or_else(required)?;
-            Action::Delete(
-                !password.is_empty()
-                    && password.len() <= laravel::hash::MAX_PASSWORD_BYTES
-                    && laravel::hash::check(&password, &user.password).await,
-            )
-        }
+        "delete" => Action::Delete(form.password.as_deref().ok_or_else(required)?),
         "revoke" => {
             adapter::revoke(user.id, id, form.invitation_id.ok_or_else(required)?).await?;
             return Ok(next(id));

@@ -9,7 +9,7 @@ struct Verified {
 }
 
 impl DomainEvent for Verified {
-    const KIND: &'static str = "identity.account_verified.v1";
+    const KIND: &str = "identity.account_verified.v1";
 
     fn stream_id(&self) -> String {
         self.user_id.to_string()

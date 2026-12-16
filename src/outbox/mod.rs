@@ -11,7 +11,7 @@ use serde::Serialize;
 
 pub trait DomainEvent: Serialize {
     /// Stable, versioned event name, e.g. `identity.account_verified.v1`.
-    const KIND: &'static str;
+    const KIND: &str;
     fn stream_id(&self) -> String;
 }
 

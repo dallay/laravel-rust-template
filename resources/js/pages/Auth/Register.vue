@@ -66,12 +66,12 @@ onMounted(() => {
             class="grid gap-4"
         >
             <input v-if="inviteToken" type="hidden" name="invite_token" :value="inviteToken" />
-            <AuthField name="name" label="Name" type="text" autocomplete="name" :error="errors.name" />
+            <AuthField name="name" label="Name" type="text" autofill="name" :error="errors.name" />
             <AuthField
                 name="email"
                 label="Email"
                 type="email"
-                autocomplete="email"
+                autofill="email"
                 :error="errors.email"
                 :value="inviteEmail"
                 :readonly="Boolean(inviteEmail)"
@@ -80,14 +80,14 @@ onMounted(() => {
                 name="password"
                 label="Password"
                 type="password"
-                autocomplete="new-password"
+                autofill="new-password"
                 :error="errors.password"
             />
             <AuthField
                 name="password_confirmation"
                 label="Confirm password"
                 type="password"
-                autocomplete="new-password"
+                autofill="new-password"
                 :error="errors.password_confirmation"
             />
             <p v-if="errors.form" role="alert" class="text-sm text-destructive">{{ errors.form }}</p>

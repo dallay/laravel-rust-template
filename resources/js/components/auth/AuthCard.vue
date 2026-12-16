@@ -2,11 +2,15 @@
 import { Head } from '@inertiajs/vue3';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
+import { escapeHeadText } from '@/lib/head-text';
+
 defineProps<{ title: string; description: string; status?: string }>();
 </script>
 
 <template>
-    <Head :title="title" />
+    <Head>
+        <title>{{ escapeHeadText(title) }}</title>
+    </Head>
     <main class="flex min-h-svh items-center justify-center bg-muted/40 p-4 sm:p-8">
         <Card class="w-full max-w-sm">
             <CardHeader>
@@ -16,7 +20,7 @@ defineProps<{ title: string; description: string; status?: string }>();
                 <CardDescription>{{ description }}</CardDescription>
             </CardHeader>
             <CardContent>
-                <p v-if="status" role="status" class="mb-4 text-sm text-muted-foreground">{{ status }}</p>
+                <output v-if="status" class="mb-4 block text-sm text-muted-foreground">{{ status }}</output>
                 <slot />
             </CardContent>
         </Card>

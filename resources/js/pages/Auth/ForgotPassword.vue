@@ -13,7 +13,7 @@ defineProps<{ status?: string }>();
         :status="status"
     >
         <Form action="/forgot-password" method="post" v-slot="{ errors, processing }" class="grid gap-4">
-            <AuthField name="email" label="Email" type="email" autocomplete="email" :error="errors.email" />
+            <AuthField name="email" label="Email" type="email" autofill="email" :error="errors.email" />
             <Button type="submit" class="w-full" :disabled="processing">Send reset link</Button>
             <Link href="/login" class="text-sm font-medium underline underline-offset-4">Back to sign in</Link>
         </Form>

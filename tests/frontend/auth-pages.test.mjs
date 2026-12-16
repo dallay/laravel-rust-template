@@ -13,7 +13,7 @@ function template(page) {
 test('login submits credentials locally and hides signup when registration is closed', () => {
     const form = template('Login');
     assert.match(form, /action="\/login" method="post"/);
-    assert.match(form, /autocomplete="current-password"/);
+    assert.match(form, /autofill="current-password"/);
     assert.match(form, /v-if="registrationOpen"[\s\S]*href="\/register"/);
 });
 
