@@ -23,7 +23,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Input as TextInput } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import WorkspaceShell from './WorkspaceShell.vue';
@@ -139,7 +139,7 @@ function invitationState(invitation: { state: string; expires_at: number }) {
         <Alert v-if="error && !confirmOpen" variant="destructive"
             ><AlertDescription>{{ error }}</AlertDescription></Alert
         >
-        <p v-if="success" role="status" class="text-sm text-muted-foreground">{{ success }}</p>
+        <output v-if="success" class="text-sm text-muted-foreground">{{ success }}</output>
         <Tabs v-model="tab" class="flex flex-col items-start gap-4">
             <TabsList class="h-auto max-w-full flex-wrap justify-start" aria-label="Workspace settings sections">
                 <TabsTrigger value="general">General</TabsTrigger>
@@ -160,8 +160,8 @@ function invitationState(invitation: { state: string; expires_at: number }) {
                             @submit.prevent="submit('/actions', { action: 'rename', name })"
                         >
                             <Field class="max-w-sm min-w-0 flex-1 basis-52">
-                                <FieldLabel for="workspace-name">Workspace name</FieldLabel>
-                                <Input id="workspace-name" v-model="name" required :maxlength="120" />
+                                <FieldLabel for="workspace-name" text="Workspace name" />
+                                <TextInput id="workspace-name" v-model="name" required :maxlength="120" />
                             </Field>
                             <Button :disabled="busy">Save name</Button>
                         </form>
@@ -261,14 +261,20 @@ function invitationState(invitation: { state: string; expires_at: number }) {
                             @submit.prevent="submit('/invitations', { email })"
                         >
                             <Field class="max-w-sm min-w-0 flex-1 basis-52">
-                                <FieldLabel for="invitation-email">Invite email</FieldLabel>
-                                <Input id="invitation-email" v-model="email" type="email" required :maxlength="254" />
+                                <FieldLabel for="invitation-email" text="Invite email" />
+                                <TextInput
+                                    id="invitation-email"
+                                    v-model="email"
+                                    type="email"
+                                    required
+                                    :maxlength="254"
+                                />
                             </Field>
                             <Button :disabled="busy">Generate invitation link</Button>
                         </form>
                         <Field v-if="link" class="max-w-xl">
-                            <FieldLabel for="invitation-link">Copy this link now.</FieldLabel>
-                            <Input
+                            <FieldLabel for="invitation-link" text="Copy this link now." />
+                            <TextInput
                                 id="invitation-link"
                                 :model-value="link"
                                 readonly
@@ -357,8 +363,8 @@ function invitationState(invitation: { state: string; expires_at: number }) {
                     ><AlertDialogDescription>{{ confirmation.detail }}</AlertDialogDescription></AlertDialogHeader
                 >
                 <Field v-if="confirmation.data.action === 'delete'">
-                    <FieldLabel for="delete-confirmation">Password confirmation</FieldLabel>
-                    <Input
+                    <FieldLabel for="delete-confirmation" text="Password confirmation" />
+                    <TextInput
                         id="delete-confirmation"
                         v-model="password"
                         type="password"

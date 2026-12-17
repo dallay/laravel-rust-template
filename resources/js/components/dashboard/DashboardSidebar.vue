@@ -89,12 +89,14 @@ async function selectWorkspace(id: number) {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton as-child tooltip="Overview" :is-active="current === '/'">
-                            <Link href="/" @click="setOpenMobile(false)"><LayoutDashboard /><span>Overview</span></Link>
+                            <Link href="/" :on-success="() => setOpenMobile(false)"
+                                ><LayoutDashboard /><span>Overview</span></Link
+                            >
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
                         <SidebarMenuButton as-child tooltip="Workspaces" :is-active="current !== '/'">
-                            <Link href="/workspaces" @click="setOpenMobile(false)"
+                            <Link href="/workspaces" :on-success="() => setOpenMobile(false)"
                                 ><UsersRound /><span>Workspaces</span></Link
                             >
                         </SidebarMenuButton>
@@ -126,7 +128,7 @@ async function selectWorkspace(id: number) {
                                 <DropdownMenuItem v-if="page.props.activeWorkspace" as-child>
                                     <Link
                                         :href="'/workspaces/' + page.props.activeWorkspace.id"
-                                        @click="setOpenMobile(false)"
+                                        :on-success="() => setOpenMobile(false)"
                                     >
                                         <Settings2 />Workspace settings
                                     </Link>

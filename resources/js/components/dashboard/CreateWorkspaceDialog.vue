@@ -11,7 +11,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Input as TextInput } from '@/components/ui/input';
 import { message, post } from '@/lib/workspace-requests';
 
 const props = defineProps<{ csrfToken: string; inputId: string }>();
@@ -53,8 +53,8 @@ async function create() {
             </DialogHeader>
             <form class="flex flex-col gap-5" @submit.prevent="create">
                 <Field :data-invalid="Boolean(error)">
-                    <FieldLabel :for="inputId">New workspace name</FieldLabel>
-                    <Input :id="inputId" v-model="name" required :maxlength="120" :aria-invalid="Boolean(error)" />
+                    <FieldLabel :for="inputId" text="New workspace name" />
+                    <TextInput :id="inputId" v-model="name" required :maxlength="120" :aria-invalid="Boolean(error)" />
                     <FieldError v-if="error" role="alert">{{ error }}</FieldError>
                 </Field>
                 <DialogFooter><Button :disabled="busy">Create workspace</Button></DialogFooter>

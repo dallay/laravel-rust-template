@@ -16,12 +16,11 @@ const props = withDefaults(
 </script>
 
 <template>
-    <div
-        role="group"
+    <fieldset
         data-slot="field"
         :data-orientation="orientation"
         :class="cn(fieldVariants({ orientation }), props.class)"
     >
         <slot />
-    </div>
+    </fieldset>
 </template>

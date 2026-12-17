@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Input as TextInput } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import WorkspaceShell from './WorkspaceShell.vue';
 import { message, post } from '@/lib/workspace-requests';
@@ -79,7 +79,7 @@ async function submit(url: string, data: Record<string, string>, switchOnly = fa
                 ><CardDescription>Switch your current workspace or open its settings.</CardDescription></CardHeader
             >
             <CardContent class="flex flex-col gap-4">
-                <Input
+                <TextInput
                     v-model="query"
                     type="search"
                     aria-label="Search workspaces"
@@ -162,8 +162,8 @@ async function submit(url: string, data: Record<string, string>, switchOnly = fa
                     @submit.prevent="submit('/workspaces/invitations/accept', { token: inviteCode(token) })"
                 >
                     <Field class="min-w-0 flex-1 basis-52">
-                        <FieldLabel for="invite-link">Invitation link or code</FieldLabel>
-                        <Input id="invite-link" v-model="token" autocomplete="off" required />
+                        <FieldLabel for="invite-link" text="Invitation link or code" />
+                        <TextInput id="invite-link" v-model="token" autocomplete="off" required />
                     </Field>
                     <Button :disabled="busy" variant="outline">Accept invitation</Button>
                 </form>
