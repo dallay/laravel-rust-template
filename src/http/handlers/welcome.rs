@@ -7,17 +7,12 @@ use laravel::session::Session;
 use crate::models::User;
 use crate::workspaces::{laravel_adapter, read_model};
 
-use super::workspaces::SELECTED;
+use super::workspaces::{SELECTED, active_workspace};
 
 #[laravel::auth::page(home)]
 pub(crate) async fn show(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Response> {
     let spaces = laravel_adapter::list(user.id).await?;
-    let selected = session.get::<u64>(SELECTED);
-    let Some(active) = spaces
-        .iter()
-        .find(|space| Some(space.id) == selected)
-        .or_else(|| spaces.first())
-    else {
+    let Some(active) = active_workspace(&spaces, &session) else {
         return Ok(Redirect::to("/workspaces").into_response());
     };
 

@@ -50,30 +50,45 @@ fn require_verified(user: &User) -> laravel::Result<()> {
         .ok_or_else(|| laravel::abort(403))
 }
 
+pub(super) fn active_workspace<'a>(
+    spaces: &'a [adapter::WorkspaceSummary],
+    session: &Session,
+) -> Option<&'a adapter::WorkspaceSummary> {
+    let selected = session.get::<u64>(SELECTED);
+    spaces
+        .iter()
+        .find(|space| Some(space.id) == selected)
+        .or_else(|| spaces.first())
+}
+
 pub(crate) async fn index(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Response> {
     require_verified(&user)?;
     let spaces = adapter::list(user.id).await?;
-    let selected = session
-        .get::<u64>(SELECTED)
-        .filter(|id| spaces.iter().any(|w| w.id == *id));
+    let active = active_workspace(&spaces, &session);
     Ok(inertia::render(
         "Workspaces/Index",
         props! {
-            workspaces => spaces,
-            selected => selected,
+            workspaces => &spaces,
+            activeWorkspace => active,
+            accountName => user.name,
             csrfToken => laravel::session::csrf_token()?,
         },
     )
     .into_response())
 }
 
-pub(crate) async fn archived(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
+pub(crate) async fn archived(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Response> {
     require_verified(&user)?;
-    let spaces = adapter::archived(user.id).await?;
+    let archived = adapter::archived(user.id).await?;
+    let spaces = adapter::list(user.id).await?;
+    let active = active_workspace(&spaces, &session);
     Ok(inertia::render(
         "Workspaces/Archived",
         props! {
-            workspaces => spaces,
+            archivedWorkspaces => archived,
+            workspaces => &spaces,
+            activeWorkspace => active,
+            accountName => user.name,
             csrfToken => laravel::session::csrf_token()?,
         },
     )
@@ -83,6 +98,7 @@ pub(crate) async fn archived(Authenticated(user): Authenticated<User>) -> larave
 pub(crate) async fn settings(
     Authenticated(user): Authenticated<User>,
     Params(params): Params<WorkspaceParams>,
+    session: Session,
 ) -> laravel::Result<Response> {
     require_verified(&user)?;
     let id = params.workspace;
@@ -92,7 +108,12 @@ pub(crate) async fn settings(
     } else {
         Vec::new()
     };
+    let spaces = adapter::list(user.id).await?;
+    let active = active_workspace(&spaces, &session);
     Ok(inertia::render("Workspaces/Settings", props! {
+        workspaces => &spaces,
+        activeWorkspace => active,
+        accountName => user.name,
         workspace => serde_json::json!({"id": id, "name": name, "owner": owner, "personal": personal, "actor": user.id, "members": members, "invitations": invitations}),
         csrfToken => laravel::session::csrf_token()?,
     }).into_response())
