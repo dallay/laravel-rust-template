@@ -1,139 +1,148 @@
 <script setup lang="ts">
-import { ref, useTemplateRef, watch } from 'vue';
-import { useMediaQuery } from '@vueuse/core';
-import { XIcon } from '@lucide/vue';
-import DashboardNavigation from '@/components/dashboard/DashboardNavigation.vue';
-import { Button } from '@/components/ui/button';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { ChevronsUpDown, LayoutDashboard, LogOut, Settings2, UsersRound } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import WorkspaceSwitcher from '@/components/dashboard/WorkspaceSwitcher.vue';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import CreateWorkspaceDialog from '@/components/dashboard/CreateWorkspaceDialog.vue';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarGroup,
+    SidebarGroupLabel,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarRail,
+    useSidebar,
+} from '@/components/ui/sidebar';
+import { message, post } from '@/lib/workspace-requests';
 
-const emit = defineEmits<{
-    select: [item: string];
-    openChange: [isOpen: boolean];
+type Workspace = { id: number; name: string; role: string };
+const page = usePage<{
+    activeWorkspace?: Workspace | null;
+    workspaces?: Workspace[];
+    accountName?: string;
+    csrfToken: string;
 }>();
+const { isMobile, setOpenMobile } = useSidebar();
+const createOpen = ref(false);
+const busy = ref(false);
+const error = ref('');
+const initials = computed(() =>
+    (page.props.accountName ?? '')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join('')
+        .toUpperCase(),
+);
+const current = computed(() => page.url.split(/[?#]/)[0]);
 
-const navigationDialog = useTemplateRef<HTMLDialogElement>('navigationDialog');
-const isDesktop = useMediaQuery('(min-width: 64rem)');
-const activeItem = ref('Dashboard');
-let keepDialogOpenAfterEscape = false;
+function createWorkspace() {
+    setOpenMobile(false);
+    createOpen.value = true;
+}
 
-watch(isDesktop, (desktop) => {
-    if (desktop) close();
-});
-
-function open() {
-    if (!isDesktop.value && navigationDialog.value && !navigationDialog.value.open) {
-        navigationDialog.value.showModal();
-        emit('openChange', true);
+async function selectWorkspace(id: number) {
+    if (busy.value) return;
+    busy.value = true;
+    error.value = '';
+    try {
+        await post('/workspaces/' + id + '/select', {}, page.props.csrfToken);
+        setOpenMobile(false);
+        router.visit('/');
+    } catch (reason) {
+        error.value = message(reason);
+    } finally {
+        busy.value = false;
     }
 }
-
-function close() {
-    if (navigationDialog.value?.open) navigationDialog.value.close();
-    else emit('openChange', false);
-}
-
-function onDialogClick(event: MouseEvent) {
-    if ('closedBy' in HTMLDialogElement.prototype) return;
-
-    const dialog = navigationDialog.value;
-    if (!dialog || event.target !== dialog) return;
-
-    const bounds = dialog.getBoundingClientRect();
-    const clickedInside =
-        event.clientX >= bounds.left &&
-        event.clientX <= bounds.right &&
-        event.clientY >= bounds.top &&
-        event.clientY <= bounds.bottom;
-
-    if (!clickedInside) close();
-}
-
-function onDialogKeydown(event: KeyboardEvent) {
-    if (event.key !== 'Escape') return;
-
-    keepDialogOpenAfterEscape = Boolean(navigationDialog.value?.querySelector('[role="menu"][data-state="open"]'));
-}
-
-function onDialogCancel(event: Event) {
-    if (!keepDialogOpenAfterEscape) return;
-
-    event.preventDefault();
-    keepDialogOpenAfterEscape = false;
-}
-
-function onSelect(item: string) {
-    if (item !== 'Quick Create') activeItem.value = item;
-    emit('select', item);
-    close();
-}
-
-defineExpose({ open });
 </script>
 
 <template>
-    <aside class="hidden h-full border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:block">
-        <DashboardNavigation :active-item="activeItem" @select="onSelect" />
-    </aside>
-
-    <dialog
-        v-if="!isDesktop"
-        ref="navigationDialog"
-        class="dashboard-navigation-dialog"
-        closedby="any"
-        aria-labelledby="dashboard-navigation-title"
-        @click="onDialogClick"
-        @keydown.capture="onDialogKeydown"
-        @cancel="onDialogCancel"
-        @close="emit('openChange', false)"
-    >
-        <div class="dashboard-navigation-dialog__panel">
-            <h2 id="dashboard-navigation-title" class="sr-only">Navigation menu</h2>
-            <Button
-                variant="ghost"
-                size="icon"
-                class="absolute top-3 right-3"
-                aria-label="Close navigation"
-                autofocus
-                @click="close"
-            >
-                <XIcon aria-hidden="true" />
-            </Button>
-            <DashboardNavigation :active-item="activeItem" @select="onSelect" />
-        </div>
-    </dialog>
+    <Sidebar collapsible="icon" variant="inset">
+        <SidebarHeader>
+            <WorkspaceSwitcher
+                :active="page.props.activeWorkspace"
+                :workspaces="page.props.workspaces ?? []"
+                :busy="busy"
+                @select="selectWorkspace"
+                @create="createWorkspace"
+            />
+            <Alert v-if="error" variant="destructive"><AlertDescription>{{ error }}</AlertDescription></Alert>
+        </SidebarHeader>
+        <SidebarContent>
+            <SidebarGroup>
+                <SidebarGroupLabel>Platform</SidebarGroupLabel>
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton as-child tooltip="Overview" :is-active="current === '/'">
+                            <Link href="/" @click="setOpenMobile(false)"><LayoutDashboard /><span>Overview</span></Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton as-child tooltip="Workspaces" :is-active="current !== '/'">
+                            <Link href="/workspaces" @click="setOpenMobile(false)"
+                                ><UsersRound /><span>Workspaces</span></Link
+                            >
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            </SidebarGroup>
+        </SidebarContent>
+        <SidebarFooter>
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger as-child>
+                            <SidebarMenuButton
+                                size="lg"
+                                aria-label="Open account menu"
+                                class="data-[state=open]:bg-sidebar-accent"
+                            >
+                                <Avatar class="size-8 rounded-lg"
+                                    ><AvatarFallback>{{ initials }}</AvatarFallback></Avatar
+                                >
+                                <span class="min-w-0 flex-1 truncate text-sm font-medium">{{
+                                    page.props.accountName
+                                }}</span>
+                                <ChevronsUpDown class="ml-auto" aria-hidden="true" />
+                            </SidebarMenuButton>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" :side="isMobile ? 'bottom' : 'right'" class="min-w-48">
+                            <DropdownMenuGroup>
+                                <DropdownMenuItem v-if="page.props.activeWorkspace" as-child>
+                                    <Link
+                                        :href="'/workspaces/' + page.props.activeWorkspace.id"
+                                        @click="setOpenMobile(false)"
+                                    >
+                                        <Settings2 />Workspace settings
+                                    </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem @select="router.post('/logout')"><LogOut />Sign out</DropdownMenuItem>
+                            </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        </SidebarFooter>
+        <SidebarRail />
+    </Sidebar>
+    <CreateWorkspaceDialog
+        v-model:open="createOpen"
+        :csrf-token="page.props.csrfToken"
+        input-id="sidebar-workspace-name"
+    />
 </template>
-
-<style>
-.dashboard-navigation-dialog {
-    position: fixed;
-    inset-block: 0;
-    inset-inline-start: 0;
-    width: min(18rem, calc(100vw - 2rem));
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    background: transparent;
-    color: inherit;
-}
-
-.dashboard-navigation-dialog:modal {
-    overscroll-behavior: contain;
-}
-
-.dashboard-navigation-dialog::backdrop {
-    overflow: hidden;
-    overscroll-behavior: contain;
-    background: rgb(0 0 0 / 60%);
-}
-
-.dashboard-navigation-dialog__panel {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    background: var(--sidebar);
-    color: var(--sidebar-foreground);
-}
-</style>

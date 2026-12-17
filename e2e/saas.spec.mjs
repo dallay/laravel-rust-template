@@ -5,6 +5,11 @@ import { enroll, makeWorkspace, password } from './fixtures/saas.mjs';
 
 const base = new URL(process.env.SAAS_SMOKE_URL);
 
+async function signOut(page) {
+    await page.getByRole('button', { name: 'Open account menu' }).click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+}
+
 test('two accounts share an invited workspace without leaking the owner’s private space', async ({ browser }) => {
     const ownerContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const memberContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -15,6 +20,7 @@ test('two accounts share an invited workspace without leaking the owner’s priv
         const privatePath = await makeWorkspace(owner, 'Private Space');
         const sharedPath = await makeWorkspace(owner, 'Shared Space');
 
+        await owner.getByRole('tab', { name: 'Invitations' }).click();
         await owner.getByLabel('Invite email').fill('member@example.test');
         await owner.getByRole('button', { name: 'Generate invitation link' }).click();
         const inviteInput = owner.getByLabel('Copy this link now.');
@@ -38,9 +44,10 @@ test('two accounts share an invited workspace without leaking the owner’s priv
         expect(foreignRead.status()).toBe(404);
         expect(foreignSelect.status()).toBe(404);
 
-        const row = member.getByRole('listitem').filter({ hasText: 'Shared Space' });
-        await row.getByRole('button').click();
-        await expect(member).toHaveURL(new URL(sharedPath, base).href);
+        const row = member.getByRole('row').filter({ hasText: 'Shared Space' });
+        await row.getByRole('button', { name: 'Actions for Shared Space' }).click();
+        await member.getByRole('menuitem', { name: 'Switch workspace' }).click();
+        await expect(member).toHaveURL(new URL('/', base).href);
         await expect(member.getByRole('heading', { name: 'Invitations', exact: true })).toHaveCount(0);
 
         execFileSync(process.env.SAAS_SMOKE_BIN, ['outbox:dispatch'], { stdio: 'ignore' });
@@ -49,12 +56,13 @@ test('two accounts share an invited workspace without leaking the owner’s priv
         await expect(member.getByText('Invitation accepted', { exact: true })).toBeVisible();
         await expect(member.getByText('Open invitations', { exact: true })).toHaveCount(0);
 
-        await member.getByRole('button', { name: 'Open navigation' }).click();
+        await member.getByRole('button', { name: 'Toggle navigation' }).click();
         await member.getByRole('link', { name: 'Workspaces', exact: true }).click();
         await expect(member).toHaveURL(/\/workspaces$/);
-        await expect(member.getByRole('listitem').filter({ hasText: 'Shared Space' })).toBeVisible();
+        await expect(member.getByRole('row').filter({ hasText: 'Shared Space' })).toBeVisible();
         await expect.poll(() => member.evaluate(() => history.state?.page instanceof ArrayBuffer)).toBe(true);
-        await member.getByRole('button', { name: 'Sign out' }).click();
+        await member.getByRole('button', { name: 'Toggle navigation' }).click();
+        await signOut(member);
         await expect(member).toHaveURL(/\/login$/);
         await member.goBack({ waitUntil: 'commit', timeout: 5000 });
         await expect(member).toHaveURL(/\/login$/);
@@ -71,7 +79,7 @@ test('password recovery changes the credential and refuses a second use of the r
     const email = 'recovery@example.test';
     const newPassword = 'second-smoke-password';
     await enroll(page, { name: 'Recovery User', email });
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await signOut(page);
     await expect(page).toHaveURL(/\/login$/);
 
     const logStart = readFileSync(process.env.SAAS_SMOKE_LOG).length;
@@ -124,4 +132,64 @@ test('password recovery changes the credential and refuses a second use of the r
     await page.getByLabel('Password', { exact: true }).fill(newPassword);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Personal workspace' })).toBeVisible();
+});
+
+test('official sidebar switches context and sample dashboard stays separate from live data', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await enroll(page, { name: 'Sidebar User', email: 'sidebar@example.test' });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Switch workspace' }).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    if (process.env.SAAS_SCREENSHOT_DIR)
+        await page.screenshot({
+            path: process.env.SAAS_SCREENSHOT_DIR + '/after-switcher.png',
+            animations: 'disabled',
+        });
+    await expect(page.getByRole('menuitem', { name: 'Personal workspace' })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Add workspace' }).click();
+    const create = page.getByRole('dialog', { name: 'Create workspace' });
+    await create.getByLabel('New workspace name').fill('Sidebar Studio');
+    await create.getByRole('button', { name: 'Create workspace' }).click();
+    await expect(page.getByRole('heading', { name: 'Sidebar Studio' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Members' }).click();
+    await expect(page.getByRole('row').filter({ hasText: 'Sidebar User' })).toContainText('owner');
+    if (process.env.SAAS_SCREENSHOT_DIR)
+        await page.screenshot({
+            path: process.env.SAAS_SCREENSHOT_DIR + '/after-settings.png',
+            animations: 'disabled',
+        });
+    await page.getByRole('tab', { name: 'Danger zone' }).click();
+    await page.getByRole('button', { name: 'Permanently delete workspace' }).click();
+    const confirmation = page.getByRole('alertdialog');
+    await expect(confirmation.getByLabel('Password confirmation')).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('heading', { name: 'Sidebar Studio' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Toggle navigation' }).click();
+    await expect(page.locator('[data-slot="sidebar"][data-state="collapsed"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Switch workspace' }).click();
+    await page.getByRole('menuitem', { name: 'Personal workspace' }).click();
+    await expect(page.getByRole('heading', { name: 'Personal workspace' })).toBeVisible();
+    await expect(page.getByText('Total Revenue')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Explore sample dashboard' }).click();
+    await expect(page.getByText('Sample data', { exact: true })).toBeVisible();
+    await expect(page.getByText('Total Revenue', { exact: true })).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
+    if (process.env.SAAS_SCREENSHOT_DIR)
+        await page.screenshot({
+            path: process.env.SAAS_SCREENSHOT_DIR + '/after-dashboard.png',
+            fullPage: true,
+            animations: 'disabled',
+        });
+    await page.getByRole('button', { name: 'Back to workspace overview' }).click();
+    await expect(page.getByText('Total Revenue')).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Toggle navigation' }).click();
+    const mobileSidebar = page.getByRole('dialog', { name: 'Sidebar' });
+    await mobileSidebar.getByRole('button', { name: 'Switch workspace' }).click();
+    await expect(page.getByRole('menu')).toHaveAttribute('data-side', 'bottom');
+    await page.getByRole('menuitem', { name: 'Sidebar Studio' }).click();
+    await expect(page.getByRole('heading', { name: 'Sidebar Studio' })).toBeVisible();
+    await expect(mobileSidebar).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
