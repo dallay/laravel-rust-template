@@ -38,11 +38,12 @@ export async function enroll(page, { name, email, invite }) {
     const verified = await page.goto(verification);
     expect(verified?.ok()).toBe(true);
     await page.goto('/workspaces');
-    await expect(page.getByRole('listitem').filter({ hasText: 'Personal workspace' })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: 'Personal workspace' })).toBeVisible();
 }
 
 export async function makeWorkspace(page, name) {
     await page.goto('/workspaces');
+    await page.getByRole('button', { name: 'New workspace' }).click();
     await page.getByLabel('New workspace name').fill(name);
     await page.getByRole('button', { name: 'Create workspace' }).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();

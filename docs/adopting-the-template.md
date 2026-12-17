@@ -52,6 +52,10 @@ and a rerun does not add rows, rotate credentials or reset changes. If you lose 
 or want a clean demo, stop the demo processes and recreate **only** the disposable
 `laravel_demo` database. Do not remove the Compose volume: it also holds the normal local database.
 
+Select **Explore sample dashboard** in the overview to see the Dashboard-01 example with
+four metric cards, the interactive chart and a sample table. It uses fictional data,
+and changes in that view are not written to your workspace.
+
 ## 3. Add a product feature
 
 - Set `APP_NAME`, replace the starter branding and keep frontend composition in
