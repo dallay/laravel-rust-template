@@ -12,6 +12,12 @@ pre-commit:
                 - 'resources/js/**/*.{js,ts,vue,css,json}'
                 - 'vite.config.ts'
                 - 'tsconfig.json'
+        cooldown-alignment:
+            run: python3 .github/scripts/check-dependency-cooldowns.py {staged_files}
+            glob:
+                - 'renovate.json'
+                - 'pnpm-workspace.yaml'
+                - '.cargo/config.toml'
 
 pre-push:
     parallel: false
@@ -24,3 +30,18 @@ pre-push:
             run: pnpm test
         frontend-types:
             run: pnpm run types:check
+
+post-checkout:
+    commands:
+        agentsync-apply:
+            run: pnpm dlx @dallay/agentsync@latest apply || true
+
+post-merge:
+    commands:
+        agentsync-apply:
+            run: pnpm dlx @dallay/agentsync@latest apply || true
+
+post-rewrite:
+    commands:
+        agentsync-apply:
+            run: pnpm dlx @dallay/agentsync@latest apply || true
